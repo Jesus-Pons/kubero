@@ -153,7 +153,7 @@ export class AppsService {
 
     let dockerfilePath = 'Dockerfile';
     if (app.spec.buildstrategy === 'dockerfile') {
-      //dockerfilePath = app.spec.dockerfile || 'Dockerfile';
+      dockerfilePath = app.spec.dockerfile || 'Dockerfile';
     } else if (app.spec.buildstrategy === 'nixpacks') {
       dockerfilePath = '.nixpacks/Dockerfile';
     }

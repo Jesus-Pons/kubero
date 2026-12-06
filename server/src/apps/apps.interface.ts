@@ -9,6 +9,7 @@ export interface IApp {
   buildpack: string;
   deploymentstrategy: 'git' | 'docker';
   buildstrategy: 'plain' | 'dockerfile' | 'nixpacks' | 'buildpacks';
+  dockerfile?: string;
   gitrepo?: IGithubRepository;
   branch: string;
   autodeploy: boolean;
