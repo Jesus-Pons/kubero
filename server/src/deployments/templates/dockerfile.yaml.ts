@@ -46,7 +46,7 @@ spec:
           - -c
           - >-
             kubectl patch kuberoapps $APP --type=merge -p
-            '{"spec":{"image":{"repository":"$REPOSITORY","tag":"$TAG"}}}'
+            "{\"spec\":{\"image\":{\"repository\":\"$REPOSITORY\",\"tag\":\"$TAG\"}}}" 
           image: bitnami/kubectl:latest
           imagePullPolicy: Always
           name: deploy
