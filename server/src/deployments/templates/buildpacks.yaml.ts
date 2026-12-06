@@ -44,7 +44,7 @@ spec:
           - sh
           - -c
           - >-
-            P="{\"spec\":{\"image\":{\"repository\":\"$REPOSITORY\",\"tag\":\"$TAG\"}}}";
+            P="{\\"spec\\":{\\"image\\":{\\"repository\\":\\"$REPOSITORY\\",\\"tag\\":\\"$TAG\\"}}}";
             kubectl patch kuberoapps $APP --type=merge -p "$P"
           image: bitnami/kubectl:latest
           imagePullPolicy: Always
