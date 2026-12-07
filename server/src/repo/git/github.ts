@@ -97,6 +97,23 @@ export class GithubApi extends Repo {
   }
 
   /*
+   * Check if this client's token can access the given repository.
+   * Used to find the right token when multiple tokens are configured.
+   */
+  public async checkAccess(gitrepo: string): Promise<boolean> {
+    try {
+      const { repo, owner } = this.parseRepo(gitrepo);
+      await this.octokit.request('GET /repos/{owner}/{repo}', {
+        owner: owner,
+        repo: repo,
+      });
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  /*
 
     public async getRepositoryCommits(owner: string, repo: string, branch: string) {
         return await this.octokit.git.listCommits({

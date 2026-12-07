@@ -144,6 +144,17 @@ const routes = [
     ],
   },
   {
+    path: '/git-tokens',
+    component: () => import('@/layouts/default/Default.vue'),
+    children: [
+      {
+        path: '/git-tokens',
+        name: 'Git Tokens',
+        component: () => import('@/views/GitTokens.vue'),
+      },
+    ],
+  },
+  {
     path: '/login',
     component: () => import('@/layouts/login/Login.vue'),
     children: [

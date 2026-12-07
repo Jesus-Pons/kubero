@@ -261,3 +261,13 @@ enum NotificationType {
   webhook
   discord
 }
+
+// GIT PROVIDER TOKENS (additional tokens besides the ones from the environment)
+model GitToken {
+  id        String   @id @default(cuid())
+  provider  String   @default("github")
+  name      String
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

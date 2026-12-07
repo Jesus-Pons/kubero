@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { GithubApi } from './git/github';
 import { BitbucketApi } from './git/bitbucket';
 import { GiteaApi } from './git/gitea';
@@ -9,15 +9,19 @@ import { IWebhook } from './git/types';
 import { INotification } from '../notifications/notifications.interface';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AppsService } from '../apps/apps.service';
+import gitUrlParse = require('git-url-parse');
 
 @Injectable()
-export class RepoService {
+export class RepoService implements OnModuleInit {
   private readonly logger = new Logger(RepoService.name);
   private githubApi: GithubApi;
   private giteaApi: GiteaApi;
   private gogsApi: GogsApi;
   private gitlabApi: GitlabApi;
   private bitbucketApi: BitbucketApi;
+  // additional github tokens stored in the database (besides the env token)
+  private dbGithubApis: GithubApi[] = [];
+  private githubOwnerCache = new Map<string, GithubApi>();
 
   constructor(
     private notificationsService: NotificationsService,
@@ -45,6 +49,91 @@ export class RepoService {
     );
   }
 
+  public async onModuleInit() {
+    await this.refreshGithubTokens();
+  }
+
+  /*
+   * Reload the additional github tokens from the database.
+   * Called on startup and after creating/deleting a token via the UI.
+   */
+  public async refreshGithubTokens(): Promise<void> {
+    try {
+      const { PrismaClient } = await import('@prisma/client');
+      const prisma = new PrismaClient();
+      const rows = await prisma.gitToken.findMany({
+        where: { provider: 'github' },
+        orderBy: { createdAt: 'asc' },
+      });
+      this.dbGithubApis = rows.map(
+        (row) =>
+          new GithubApi(process.env.GITHUB_BASEURL as string, row.token),
+      );
+      this.githubOwnerCache.clear();
+      this.logger.log(
+        `Loaded ${this.dbGithubApis.length} additional github token(s) from the database`,
+      );
+    } catch (error) {
+      this.dbGithubApis = [];
+      this.logger.debug('No additional github tokens loaded: ' + error);
+    }
+  }
+
+  /*
+   * All github clients: the one from the environment first (if set),
+   * then the ones from the database.
+   */
+  private getGithubApis(): GithubApi[] {
+    const apis: GithubApi[] = [];
+    if (process.env.GITHUB_PERSONAL_ACCESS_TOKEN) {
+      apis.push(this.githubApi);
+    }
+    return apis.concat(this.dbGithubApis);
+  }
+
+  /*
+   * Find the github client which has access to the given repository.
+   * The owner of the repo is cached to avoid probing on every request.
+   */
+  private async resolveGithubApi(repoAddress: string): Promise<GithubApi> {
+    const apis = this.getGithubApis();
+    if (apis.length === 0) {
+      return this.githubApi; // keep the env client, behaves as before
+    }
+    if (apis.length === 1) {
+      return apis[0];
+    }
+
+    let owner: string | undefined;
+    try {
+      owner = gitUrlParse(repoAddress).owner;
+    } catch (_error) {
+      owner = undefined;
+    }
+
+    if (owner) {
+      const cached = this.githubOwnerCache.get(owner);
+      if (cached && apis.includes(cached)) {
+        return cached;
+      }
+    }
+
+    for (const api of apis) {
+      if (typeof api.checkAccess !== 'function') {
+        return api; // mocked client without checkAccess (tests)
+      }
+      if (await api.checkAccess(repoAddress)) {
+        if (owner) {
+          this.githubOwnerCache.set(owner, api);
+        }
+        return api;
+      }
+    }
+
+    // no client has access, use the first one to return the same error as before
+    return apis[0];
+  }
+
   public async listReferences(
     repoProvider: string,
     repoB64: string,
@@ -58,7 +147,9 @@ export class RepoService {
 
     switch (repoProvider) {
       case 'github':
-        ref = this.githubApi.getReferences(repo);
+        ref = this.resolveGithubApi(repo).then((api) =>
+          api.getReferences(repo),
+        );
         break;
       case 'gitea':
         ref = this.giteaApi.getReferences(repo);
@@ -85,7 +176,7 @@ export class RepoService {
 
     switch (repoProvider) {
       case 'github':
-        return this.githubApi.listRepos();
+        return this.listGithubRepositories();
       case 'gitea':
         return this.giteaApi.listRepos();
       case 'gogs':
@@ -100,12 +191,36 @@ export class RepoService {
     }
   }
 
+  /*
+   * Merge the repository lists of all github clients, deduplicated by ssh_url.
+   */
+  private async listGithubRepositories(): Promise<string[]> {
+    const apis = this.getGithubApis();
+    if (apis.length === 0) {
+      return this.githubApi.listRepos();
+    }
+    const seen = new Set<string>();
+    const repos: string[] = [];
+    for (const api of apis) {
+      const list = await api.listRepos();
+      for (const repo of list) {
+        if (!seen.has(repo)) {
+          seen.add(repo);
+          repos.push(repo);
+        }
+      }
+    }
+    return repos;
+  }
+
   public async connectRepo(repoProvider: string, repoAddress: string) {
     this.logger.debug('connectRepo: ' + repoProvider + ' ' + repoAddress);
 
     switch (repoProvider) {
       case 'github':
-        return this.githubApi.connectRepo(repoAddress);
+        return (await this.resolveGithubApi(repoAddress)).connectRepo(
+          repoAddress,
+        );
       case 'gitea':
         return this.giteaApi.connectRepo(repoAddress);
       case 'gogs':
@@ -125,7 +240,9 @@ export class RepoService {
 
     switch (repoProvider) {
       case 'github':
-        return this.githubApi.disconnectRepo(repoAddress);
+        return (await this.resolveGithubApi(repoAddress)).disconnectRepo(
+          repoAddress,
+        );
       case 'gitea':
         return this.giteaApi.disconnectRepo(repoAddress);
       case 'gogs':
@@ -153,7 +270,9 @@ export class RepoService {
 
     switch (repoProvider) {
       case 'github':
-        branches = this.githubApi.getBranches(repo);
+        branches = this.resolveGithubApi(repo).then((api) =>
+          api.getBranches(repo),
+        );
         break;
       case 'gitea':
         branches = this.giteaApi.getBranches(repo);
@@ -188,7 +307,9 @@ export class RepoService {
 
     switch (repoProvider) {
       case 'github':
-        pulls = this.githubApi.getPullrequests(repo);
+        pulls = this.resolveGithubApi(repo).then((api) =>
+          api.getPullrequests(repo),
+        );
         break;
       case 'gitea':
         pulls = this.giteaApi.getPullrequests(repo);
@@ -221,7 +342,10 @@ export class RepoService {
       docker: true,
     };
 
-    if (process.env.GITHUB_PERSONAL_ACCESS_TOKEN) {
+    if (
+      process.env.GITHUB_PERSONAL_ACCESS_TOKEN ||
+      this.dbGithubApis.length > 0
+    ) {
       repositories.github = true;
     }
 

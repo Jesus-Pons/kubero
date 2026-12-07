@@ -6,5 +6,6 @@ import { AppsService } from 'src/apps/apps.service';
 @Module({
   controllers: [RepoController],
   providers: [RepoService, AppsService],
+  exports: [RepoService],
 })
 export class RepoModule {}

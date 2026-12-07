@@ -109,6 +109,13 @@
               style="transform: scale(0.9);"
               :title="$t('navigation.notifications')">
           </v-list-item>
+          <v-list-item 
+              link to="/git-tokens" 
+              v-if="kubero.isAuthenticated && !kubero.adminDisabled"
+              prepend-icon="mdi-key-chain"
+              style="transform: scale(0.9);"
+              :title="$t('navigation.gitTokens')">
+          </v-list-item>
         </v-list-group>
     </v-list>
 

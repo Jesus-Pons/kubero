@@ -24,6 +24,7 @@ import { DatabaseModule } from './database/database.module';
 import { GroupModule } from './groups/groups.module';
 import { RolesModule } from './roles/roles.module';
 import { TokenModule } from './token/token.module';
+import { GitTokensModule } from './git-tokens/git-tokens.module';
 import { CliModule } from './cli/cli.module';
 
 @Module({
@@ -50,6 +51,7 @@ import { CliModule } from './cli/cli.module';
     GroupModule,
     RolesModule,
     TokenModule,
+    GitTokensModule,
     CliModule,
   ],
   controllers: [AppController, TemplatesController],

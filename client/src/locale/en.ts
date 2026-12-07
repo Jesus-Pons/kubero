@@ -13,6 +13,7 @@ const messages = {
         runpacks: 'Runpacks',
         podSizes: 'Pod Sizes',
         notifications: 'Notifications',
+        gitTokens: 'Git Tokens',
         theme: 'Dark/Light Mode',
         kuberoAPI: 'Kubero API',
         documentation: 'Documentation',
