@@ -45,6 +45,7 @@ export class App implements IApp {
   public buildpack: string;
   public deploymentstrategy: 'git' | 'docker';
   public buildstrategy: 'plain' | 'dockerfile' | 'nixpacks' | 'buildpacks';
+  public dockerfile: string;
   public gitrepo?: IGithubRepository;
   public branch: string;
   public autodeploy: boolean;
@@ -177,6 +178,7 @@ export class App implements IApp {
     this.buildpack = app.buildpack;
     this.deploymentstrategy = app.deploymentstrategy;
     this.buildstrategy = app.buildstrategy;
+    this.dockerfile = app.dockerfile || 'Dockerfile';
     this.gitrepo = app.gitrepo;
     this.branch = app.branch;
     this.autodeploy = app.autodeploy;

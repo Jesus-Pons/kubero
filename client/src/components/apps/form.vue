@@ -287,21 +287,16 @@
                 </v-col>
               </v-row>
 
-              <!-- TODO : make the dockerfile path configurable
-          <div v-if="buildstrategy == 'dockerfile'">
-            <v-row>
-              <v-col
-                cols="12"
-                md="6"
-              >
-                <v-text-field
-                  v-model="dockerfilepath"
-                  label="Dockerfile"
-                ></v-text-field>
-              </v-col>
-            </v-row>
-          </div>
--->
+              <div v-if="buildstrategy == 'dockerfile'">
+                <v-row>
+                  <v-col cols="12" md="6">
+                    <v-text-field
+                      v-model="dockerfile"
+                      label="Dockerfile path"
+                    ></v-text-field>
+                  </v-col>
+                </v-row>
+              </div>
               <div v-if="buildstrategy != 'external'">
                 <v-row>
                   <v-col cols="12" md="6">
@@ -1503,6 +1498,7 @@ export default defineComponent({
       imageTag: "",
       deploymentstrategy: "docker",
       buildstrategy: "plain",
+      dockerfile: "Dockerfile",
       pipelineData: {
         domain: "",
         dockerimage: "",
@@ -1512,6 +1508,7 @@ export default defineComponent({
           repository: {} as GitRepo,
         },
         buildstrategy: "plain",
+        dockerfile: "Dockerfile",
         deploymentstrategy: "docker",
         phases: [] as Phase[],
       },
@@ -1936,6 +1933,7 @@ export default defineComponent({
         this.loadBranches();
         this.buildpack = this.pipelineData.buildpack;
         this.buildstrategy = this.pipelineData.buildstrategy;
+        this.dockerfile = this.pipelineData.dockerfile || "Dockerfile";
         //this.deploymentstrategy = this.pipelineData.deploymentstrategy;
 
         if (this.app == "new") {
@@ -2125,6 +2123,7 @@ export default defineComponent({
 
             this.deploymentstrategy = response.data.spec.deploymentstrategy;
             this.buildstrategy = response.data.spec.buildstrategy || "plain";
+            this.dockerfile = response.data.spec.dockerfile || "Dockerfile";
             this.name = response.data.spec.name;
             this.sleep = response.data.spec.sleep;
             this.basicAuth = response.data.spec.basicAuth || {
@@ -2334,6 +2333,7 @@ export default defineComponent({
           branch: this.branch,
           deploymentstrategy: this.deploymentstrategy,
           buildstrategy: this.buildstrategy,
+          dockerfile: this.dockerfile,
           image: {
             containerPort: this.containerPort,
             repository: this.docker.image,
@@ -2450,6 +2450,7 @@ export default defineComponent({
           branch: this.branch,
           deploymentstrategy: this.deploymentstrategy,
           buildstrategy: this.buildstrategy,
+          dockerfile: this.dockerfile,
           image: {
             containerPort: this.containerPort,
             repository: this.docker.image,

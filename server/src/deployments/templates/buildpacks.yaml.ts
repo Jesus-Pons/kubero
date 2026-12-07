@@ -43,8 +43,9 @@ spec:
           command:
           - sh
           - -c
-          - 'kubectl patch kuberoapps $APP --type=merge -p "{\"spec\":{\"image\":{\"repository\":
-            \"$REPOSITORY\",\"tag\": \"$TAG\"}}}"'
+          - >-
+            P="{\\"spec\\":{\\"image\\":{\\"repository\\":\\"$REPOSITORY\\",\\"tag\\":\\"$TAG\\"}}}";
+            kubectl patch kuberoapps $APP --type=merge -p "$P"
           image: bitnami/kubectl:latest
           imagePullPolicy: Always
           resources: {}
