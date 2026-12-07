@@ -99,6 +99,7 @@ spec:
           - sh
           - -c
           - |-
+            echo 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf.d/99-kubero.conf
             buildah build -f $BUILDAH_DOCKERFILE_PATH --isolation chroot -t $BUILD_IMAGE .
             buildah push --tls-verify=false $BUILD_IMAGE
           env:
